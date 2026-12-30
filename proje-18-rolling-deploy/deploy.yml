@@ -1,0 +1,74 @@
+---
+# Yeni sürümü sunuculara sırayla dağıtır:
+#   ansible-playbook deploy.yml -e surum=1.1.0
+- name: Uygulamayı sırayla dağıt
+  hosts: web
+  become: true
+  serial: 1                 # Aynı anda tek sunucu; diğerleri hizmet vermeye devam eder
+  any_errors_fatal: true    # Biri başarısızsa dur, sıradakine hiç geçme
+
+  tasks:
+    - name: Sürüm verilmiş ve mevcut olmalı
+      ansible.builtin.assert:
+        that:
+          - surum is defined
+          - (playbook_dir ~ '/surumler/' ~ surum ~ '/app.py') is file
+        fail_msg: "Var olan bir sürüm ver, örneğin: -e surum=1.1.0"
+        quiet: true
+
+    - name: Şu an hangi sürüm çalışıyor?
+      ansible.builtin.stat:
+        path: /opt/fal/aktif
+      register: onceki
+
+    # Her sürüm kendi klasöründe durur; eskisi silinmediği için dönüş hızlıdır.
+    - name: Yeni sürümü sunucuya kopyala
+      ansible.builtin.copy:
+        src: "surumler/{{ surum }}/"
+        dest: "/opt/fal/surumler/{{ surum }}/"
+        mode: "0644"
+        directory_mode: "0755"
+
+    - name: Yeni sürüme geç
+      block:
+        - name: Kısayolu yeni sürüme çevir
+          ansible.builtin.file:
+            src: "/opt/fal/surumler/{{ surum }}"
+            dest: /opt/fal/aktif
+            state: link
+
+        - name: Uygulamayı yeniden başlat
+          ansible.builtin.service:
+            name: fal
+            state: restarted
+
+        # "Program başladı" yetmez: doğru sürüm gerçekten cevap veriyor mu?
+        - name: Sağlık kontrolü
+          ansible.builtin.uri:
+            url: http://localhost:5000/health
+            return_content: true
+          register: saglik
+          until: saglik.status == 200 and saglik.json.surum == surum
+          retries: 5
+          delay: 2
+
+      rescue:
+        - name: Kısayolu önceki sürüme geri çevir
+          ansible.builtin.file:
+            src: "{{ onceki.stat.lnk_source }}"
+            dest: /opt/fal/aktif
+            state: link
+          when: onceki.stat.exists
+
+        - name: Önceki sürümü başlat
+          ansible.builtin.service:
+            name: fal
+            state: restarted
+          when: onceki.stat.exists
+
+        - name: Dağıtımı durdur
+          ansible.builtin.fail:
+            msg: >-
+              {{ surum }} sağlık kontrolünü geçemedi. {{ inventory_hostname }}
+              {{ 'önceki sürüme döndü' if onceki.stat.exists else 'üzerinde dönülecek sürüm yoktu' }},
+              sıradaki sunuculara dokunulmadı.

@@ -1,0 +1,63 @@
+# Dağıtım laboratuvarı: 1 yönetim makinesi, 3 sunucu, önlerinde 1 yük dengeleyici
+name: rolling-lab
+
+x-sunucu: &sunucu
+  build:
+    context: ../proje-17-ansible/lab      # Proje 17'deki boş Ubuntu sunucu
+    dockerfile: sunucu.Dockerfile
+  image: ansible-lab-sunucu:1.0.0
+  init: true
+  volumes:
+    - acik_anahtar:/acik-anahtar:ro
+  depends_on:
+    kontrol:
+      condition: service_healthy
+
+services:
+  kontrol:
+    build:
+      context: ../proje-17-ansible/lab
+      dockerfile: kontrol.Dockerfile
+    image: ansible-lab-kontrol:1.0.0
+    init: true
+    environment:
+      ANSIBLE_CONFIG: /ansible/ansible.cfg
+      PYTHONWARNINGS: "ignore:DSA is deprecated"
+    command:
+      - sh
+      - -c
+      - |
+        [ -f /root/.ssh/id_ed25519 ] || ssh-keygen -q -t ed25519 -N '' -f /root/.ssh/id_ed25519
+        cp /root/.ssh/id_ed25519.pub /acik-anahtar/
+        exec sleep infinity
+    healthcheck:
+      test: ["CMD", "test", "-f", "/acik-anahtar/id_ed25519.pub"]
+      interval: 2s
+      retries: 15
+    volumes:
+      - .:/ansible:ro
+      - gizli_anahtar:/root/.ssh
+      - acik_anahtar:/acik-anahtar
+
+  web1:
+    <<: *sunucu
+    hostname: web1
+  web2:
+    <<: *sunucu
+    hostname: web2
+  web3:
+    <<: *sunucu
+    hostname: web3
+
+  # Kullanıcı sunucuları tek tek bilmez, hep bu adrese gelir.
+  lb:
+    image: nginx:1.29-alpine
+    volumes:
+      - ./lb/default.conf:/etc/nginx/conf.d/default.conf:ro
+    ports:
+      - "127.0.0.1:8090:80"
+    depends_on: [web1, web2, web3]
+
+volumes:
+  gizli_anahtar:
+  acik_anahtar:
