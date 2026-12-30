@@ -1,0 +1,17 @@
+---
+# Hangi işi yaparsa yapsın, her sunucuda ortak olan ayarlar.
+- name: Temel araçlar kurulu olsun
+  ansible.builtin.apt:
+    name:
+      - curl
+      - tzdata
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Saat dilimi İstanbul olsun
+  ansible.builtin.file:
+    src: /usr/share/zoneinfo/Europe/Istanbul
+    dest: /etc/localtime
+    state: link
+    force: true

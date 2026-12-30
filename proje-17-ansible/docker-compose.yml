@@ -1,0 +1,58 @@
+# Ansible laboratuvarı: 1 yönetim makinesi + 2 boş sunucu
+name: ansible-lab
+
+x-sunucu: &sunucu
+  build:
+    context: ./lab
+    dockerfile: sunucu.Dockerfile
+  image: ansible-lab-sunucu:1.0.0
+  init: true
+  volumes:
+    - acik_anahtar:/acik-anahtar:ro    # Sunucu yalnızca açık anahtarı görür
+  depends_on:
+    kontrol:
+      condition: service_healthy
+
+services:
+  kontrol:
+    build:
+      context: ./lab
+      dockerfile: kontrol.Dockerfile
+    image: ansible-lab-kontrol:1.0.0
+    init: true
+    environment:
+      ANSIBLE_CONFIG: /ansible/ansible.cfg
+      # Ansible içindeki bir kütüphanenin zararsız uyarısını gizler
+      PYTHONWARNINGS: "ignore:DSA is deprecated"
+    # SSH anahtarı ilk açılışta üretilir; repoya hiç girmez.
+    command:
+      - sh
+      - -c
+      - |
+        [ -f /root/.ssh/id_ed25519 ] || ssh-keygen -q -t ed25519 -N '' -f /root/.ssh/id_ed25519
+        cp /root/.ssh/id_ed25519.pub /acik-anahtar/
+        exec sleep infinity
+    healthcheck:
+      test: ["CMD", "test", "-f", "/acik-anahtar/id_ed25519.pub"]
+      interval: 2s
+      retries: 15
+    volumes:
+      - .:/ansible:ro
+      - gizli_anahtar:/root/.ssh
+      - acik_anahtar:/acik-anahtar
+
+  web1:
+    <<: *sunucu
+    hostname: web1
+    ports:
+      - "127.0.0.1:8081:80"
+
+  web2:
+    <<: *sunucu
+    hostname: web2
+    ports:
+      - "127.0.0.1:8082:80"
+
+volumes:
+  gizli_anahtar:
+  acik_anahtar:

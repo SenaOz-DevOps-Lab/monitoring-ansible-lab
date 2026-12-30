@@ -1,0 +1,10 @@
+---
+# Ana playbook: hangi sunucuya hangi roller uygulanacak?
+# Ayrıntılar roles/ klasöründe; burası bilerek kısa.
+- name: Web sunucularını hazırla
+  hosts: web
+  become: true
+
+  roles:
+    - temel     # Her sunucuda olması gerekenler
+    - nginx     # Web sunucusu
