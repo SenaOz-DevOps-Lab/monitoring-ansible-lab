@@ -1,29 +1,10 @@
 ---
-# Sunucuların olması gereken hali. "Nasıl yapılacağını" değil "sonucu" tarif eder.
+# Ana playbook: hangi sunucuya hangi roller uygulanacak?
+# Ayrıntılar roles/ klasöründe; burası bilerek kısa.
 - name: Web sunucularını hazırla
-  hosts: web            # inventory.ini içindeki [web] grubu
-  become: true          # Paket kurmak yönetici yetkisi ister (sudo)
+  hosts: web
+  become: true
 
-  tasks:
-    - name: Nginx kurulu olsun
-      ansible.builtin.apt:
-        name: nginx
-        state: present
-        update_cache: true
-        cache_valid_time: 3600    # Liste 1 saatten yeniyse tekrar indirme
-
-    - name: Karşılama sayfası yerinde olsun
-      ansible.builtin.copy:
-        dest: /var/www/html/index.html
-        content: |
-          <!doctype html>
-          <meta charset="utf-8">
-          <title>{{ inventory_hostname }}</title>
-          <h1>Merhaba, ben {{ inventory_hostname }}</h1>
-          <p>Bu sayfayı Ansible hazırladı.</p>
-        mode: "0644"
-
-    - name: Nginx çalışıyor olsun
-      ansible.builtin.service:
-        name: nginx
-        state: started
+  roles:
+    - temel     # Her sunucuda olması gerekenler
+    - nginx     # Web sunucusu

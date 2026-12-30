@@ -1,0 +1,20 @@
+# Bu dosyayı Ansible yazar. Elle yapılan değişiklik bir sonraki çalıştırmada silinir.
+server {
+    listen {{ nginx_port }} default_server;
+    server_name _;
+
+    root /var/www/html;
+    index index.html;
+
+    client_max_body_size {{ nginx_yukleme_siniri }};
+    server_tokens off;
+
+    location / {
+        try_files $uri $uri/ =404;
+    }
+
+    location = /health {
+        default_type text/plain;
+        return 200 "ok\n";
+    }
+}

@@ -1,0 +1,6 @@
+---
+# Yalnızca notify ile çağrılınca, yani ayar gerçekten değişince çalışır.
+- name: Nginx'i yeniden yükle
+  ansible.builtin.service:
+    name: nginx
+    state: reloaded    # restarted değil: açık bağlantılar kopmaz

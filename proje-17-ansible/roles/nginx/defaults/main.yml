@@ -1,0 +1,6 @@
+---
+# Varsayılan değerler. Role dokunmadan dışarıdan değiştirilebilir:
+#   ansible-playbook site.yml -e nginx_yukleme_siniri=20m
+nginx_port: 80
+nginx_yukleme_siniri: 5m
+nginx_baslik: "Merhaba, ben {{ inventory_hostname }}"

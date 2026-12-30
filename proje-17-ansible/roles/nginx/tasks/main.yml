@@ -1,0 +1,52 @@
+---
+- name: Nginx kurulu olsun
+  ansible.builtin.apt:
+    name: nginx
+    state: present
+
+- name: Karşılama sayfası yerinde olsun
+  ansible.builtin.template:
+    src: index.html.j2
+    dest: /var/www/html/index.html
+    mode: "0644"
+
+# block: bu adımları dene. rescue: biri başarısız olursa bunları yap.
+- name: Nginx ayarını güvenle değiştir
+  block:
+    - name: Yeni ayarı yaz, eskisini yedekle
+      ansible.builtin.template:
+        src: site.conf.j2
+        dest: /etc/nginx/sites-available/default
+        mode: "0644"
+        backup: true
+      register: ayar
+      notify: Nginx'i yeniden yükle
+
+    - name: Ayarı canlıya almadan önce kontrol et
+      ansible.builtin.command: nginx -t
+      changed_when: false    # Sadece kontrol eder, bir şey değiştirmez
+
+  rescue:
+    - name: Eski ayarı geri koy
+      ansible.builtin.copy:
+        src: "{{ ayar.backup_file }}"
+        dest: /etc/nginx/sites-available/default
+        mode: "0644"
+        remote_src: true
+      when: ayar.backup_file is defined
+
+    - name: Kullanılan yedeği sil
+      ansible.builtin.file:
+        path: "{{ ayar.backup_file }}"
+        state: absent
+      when: ayar.backup_file is defined
+
+    # Sorun gizlenmez: geri alındı ama istenen değişiklik de yapılamadı.
+    - name: Hatayı bildir
+      ansible.builtin.fail:
+        msg: "Yeni Nginx ayarı geçersizdi, eski ayara dönüldü. Site çalışmaya devam ediyor."
+
+- name: Nginx çalışıyor olsun
+  ansible.builtin.service:
+    name: nginx
+    state: started
