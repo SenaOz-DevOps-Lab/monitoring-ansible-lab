@@ -1,0 +1,34 @@
+#!/bin/sh
+### BEGIN INIT INFO
+# Provides:          fal
+# Required-Start:    $network
+# Required-Stop:     $network
+# Default-Start:     2 3 4 5
+# Default-Stop:      0 1 6
+# Short-Description: Fal uygulamasi
+### END INIT INFO
+# Bu dosyayı Ansible yazar.
+PID=/run/fal/fal.pid
+
+calisiyor() { [ -f "$PID" ] && kill -0 "$(cat "$PID")" 2>/dev/null; }
+
+baslat() {
+    calisiyor && return 0
+    install -d -o fal -g fal /run/fal
+    # "aktif" hangi sürümü gösteriyorsa o çalışır.
+    gunicorn --chdir /opt/fal/aktif --bind 0.0.0.0:5000 --workers 1 --threads 8 \
+        --user fal --group fal --daemon --pid "$PID" --log-file /run/fal/hata.log app:app
+}
+
+durdur() {
+    start-stop-daemon --stop --quiet --oknodo --retry 10 --pidfile "$PID"
+    rm -f "$PID"
+}
+
+case "$1" in
+    start)   baslat ;;
+    stop)    durdur ;;
+    restart) durdur; baslat ;;
+    status)  if calisiyor; then echo "fal is running"; else echo "fal is stopped"; exit 3; fi ;;
+    *)       echo "Kullanim: $0 {start|stop|restart|status}"; exit 2 ;;
+esac

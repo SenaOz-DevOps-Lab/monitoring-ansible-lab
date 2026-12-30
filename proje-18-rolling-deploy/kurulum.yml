@@ -1,0 +1,32 @@
+---
+# Sunucuyu uygulamaya hazırlar. Bir kez çalıştırılır; tekrar çalıştırmak zararsızdır.
+- name: Sunucuları uygulamaya hazırla
+  hosts: web
+  become: true
+
+  tasks:
+    - name: Gerekli paketler kurulu olsun
+      ansible.builtin.apt:
+        name: [gunicorn, python3-flask]
+        state: present
+        update_cache: true
+        cache_valid_time: 3600
+
+    - name: Uygulamanın kendi kullanıcısı olsun
+      ansible.builtin.user:
+        name: fal
+        system: true
+        create_home: false
+        shell: /usr/sbin/nologin
+
+    - name: Sürümlerin duracağı klasör olsun
+      ansible.builtin.file:
+        path: /opt/fal/surumler
+        state: directory
+        mode: "0755"
+
+    - name: Uygulama servis olarak tanımlı olsun
+      ansible.builtin.template:
+        src: fal.init.j2
+        dest: /etc/init.d/fal
+        mode: "0755"
