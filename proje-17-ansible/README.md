@@ -41,6 +41,10 @@ docker compose exec kontrol ansible-playbook site.yml --check --diff
 | `-e nginx_yukleme_siniri=20m` | Ayar değişir, Nginx yeniden yüklenir |
 | `-e nginx_port=abc` | `rescued=1 failed=1`; eski ayar geri gelir, site çalışmaya devam eder |
 
+Geçersiz port gönderildiğinde `nginx -t` hatayı canlıya alınmadan yakalar:
+
+![Geçersiz ayarın yakalanması](docs/gecersiz-ayar.png)
+
 ## Tasarım kararları
 
 | Karar | Neden | Olmasaydı |

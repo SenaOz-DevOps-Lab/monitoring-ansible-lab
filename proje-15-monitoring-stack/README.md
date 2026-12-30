@@ -63,6 +63,10 @@ Dashboard'lar ve veri kaynakları dosyadan yüklenir, elle kurulum gerekmez.
 docker compose run --rm --no-deps --entrypoint promtool prometheus check config /etc/prometheus/prometheus.yml
 ```
 
+Aynı hata Loki'de de görünür; kayıtlar arızanın ne zaman başlayıp bittiğini gösterir:
+
+![Loki'de ayar hatasının incelenmesi](docs/loki-hata-incelemesi.png)
+
 **Hata oranı paneli trafik kesilince son değerde takılı kalıyordu.** Panel son dolu değeri gösteriyordu. Son ölçümü gösterecek şekilde değiştirildi; istek yoksa "Trafik yok" yazar.
 
 ## Sınırlar
