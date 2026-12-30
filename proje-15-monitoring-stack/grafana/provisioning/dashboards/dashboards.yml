@@ -1,0 +1,11 @@
+# Grafana açılırken json klasöründeki dashboard'ları kendisi yükler.
+apiVersion: 1
+
+providers:
+  - name: proje-15
+    folder: Proje 15           # Grafana'da görünecek klasör
+    type: file
+    allowUiUpdates: false      # Kalıcı değişiklik dosyadan yapılır, ekrandan değil
+    updateIntervalSeconds: 30  # Dosya değişirse 30 saniye içinde yeniden okur
+    options:
+      path: /etc/grafana/provisioning/dashboards/json

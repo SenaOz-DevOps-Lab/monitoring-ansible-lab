@@ -1,0 +1,5 @@
+# Gizli bilgiler repoya girmez; örnek dosya girer
+.env
+!.env.example
+**/secrets/
+*.pem

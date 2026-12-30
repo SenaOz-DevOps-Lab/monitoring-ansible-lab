@@ -1,0 +1,33 @@
+global:
+  scrape_interval: 15s       # Hedeflerden 15 saniyede bir metrik çek
+  evaluation_interval: 15s   # Alarm kurallarını 15 saniyede bir değerlendir
+
+scrape_configs:
+  # Prometheus kendini de izler. localhost burada container'ın kendisidir.
+  - job_name: prometheus
+    static_configs:
+      - targets: ["localhost:9090"]
+
+  # Başka bir container'a servis adıyla ulaşılır; localhost yazılırsa DOWN olur.
+  - job_name: node
+    static_configs:
+      - targets: ["node-exporter:9100"]
+
+  # Container başına CPU, RAM ve ağ kullanımı.
+  - job_name: cadvisor
+    static_configs:
+      - targets: ["cadvisor:8080"]
+
+  # İzleme araçlarının kendisi de izlenir; biri çökerse haberimiz olsun.
+  - job_name: loki
+    static_configs:
+      - targets: ["loki:3100"]
+
+  - job_name: alloy
+    static_configs:
+      - targets: ["alloy:12345"]
+
+  # Kendi uygulamamız: istek sayısı, hata ve süre.
+  - job_name: flask-app
+    static_configs:
+      - targets: ["flask-app:5000"]

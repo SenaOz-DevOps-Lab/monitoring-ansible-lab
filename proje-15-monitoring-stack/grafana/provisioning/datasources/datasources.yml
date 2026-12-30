@@ -1,0 +1,18 @@
+# Grafana açılırken bu dosyayı okur; veri kaynağını elle eklemek gerekmez.
+apiVersion: 1
+
+datasources:
+  - name: Prometheus
+    uid: prometheus          # Sabit kimlik: dashboard'lar buna başvurur
+    type: prometheus
+    access: proxy            # Sorguyu tarayıcı değil, Grafana sunucusu yapar
+    url: http://prometheus:9090
+    isDefault: true
+    jsonData:
+      timeInterval: 15s      # scrape_interval ile aynı olmalı
+
+  - name: Loki
+    uid: loki
+    type: loki
+    access: proxy
+    url: http://loki:3100

@@ -1,0 +1,37 @@
+# Loki: logları saklar. İçeriği değil, sadece etiketleri indeksler; bu yüzden hafiftir.
+auth_enabled: false            # Tek kullanıcı biziz; port dışarı açık değil
+
+server:
+  http_listen_port: 3100
+
+common:
+  path_prefix: /loki           # loki_data volume'u buraya bağlı
+  replication_factor: 1        # Tek kopya: tek makinede çalışıyoruz
+  ring:
+    kvstore:
+      store: inmemory
+  storage:
+    filesystem:                # Şirkette burada genelde S3 olur
+      chunks_directory: /loki/chunks
+      rules_directory: /loki/rules
+
+schema_config:
+  configs:
+    - from: "2026-01-01"
+      store: tsdb
+      object_store: filesystem
+      schema: v13
+      index:
+        prefix: index_
+        period: 24h
+
+limits_config:
+  retention_period: 168h       # 7 gün; sınır olmazsa loglar diski doldurur
+
+compactor:
+  working_directory: /loki/compactor
+  retention_enabled: true      # Eski logları gerçekten silen ayar budur
+  delete_request_store: filesystem
+
+analytics:
+  reporting_enabled: false     # Kullanım istatistiği gönderme

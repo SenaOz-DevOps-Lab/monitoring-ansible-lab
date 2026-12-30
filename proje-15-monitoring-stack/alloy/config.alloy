@@ -1,0 +1,39 @@
+// Alloy: logları taşır. Akış: BUL -> ETİKETLE -> OKU -> GÖNDER
+
+// 1) BUL: çalışan container'ları Docker'a sor
+discovery.docker "containers" {
+  host = "unix:///var/run/docker.sock"
+}
+
+// 2) ETİKETLE: Loki'de arama yapacağımız kısa adları üret
+discovery.relabel "containers" {
+  targets = []
+
+  // "/monitoring-grafana-1" -> container="monitoring-grafana-1"
+  rule {
+    source_labels = ["__meta_docker_container_name"]
+    regex         = "/(.*)"
+    target_label  = "container"
+  }
+
+  // docker-compose.yml içindeki servis adı -> service="grafana"
+  rule {
+    source_labels = ["__meta_docker_container_label_com_docker_compose_service"]
+    target_label  = "service"
+  }
+}
+
+// 3) OKU: bulunan container'ların loglarını oku
+loki.source.docker "containers" {
+  host          = "unix:///var/run/docker.sock"
+  targets       = discovery.docker.containers.targets
+  relabel_rules = discovery.relabel.containers.rules
+  forward_to    = [loki.write.default.receiver]
+}
+
+// 4) GÖNDER: Loki'ye yaz
+loki.write "default" {
+  endpoint {
+    url = "http://loki:3100/loki/api/v1/push"
+  }
+}
